@@ -1,0 +1,15 @@
+.venv/
+__pycache__/
+*.pyc
+*.pyo
+.DS_Store
+
+# Raw neural archives, built splits, and binary model checkpoints
+*.nwb
+*.npz
+*.pt
+*.pth
+*.bin
+
+# Compiled Rust runtime binary (rebuilt from prosthetic_stream.rs via `make rust-verify`)
+tasks/02-causal-human-prosthetic/rust_runtime/prosthetic_stream

@@ -1,0 +1,179 @@
+{
+  "task": "02-causal-human-prosthetic",
+  "normalized_score": 1.0,
+  "raw_4slice_mean_r2": 0.3833,
+  "runtime_sec": 32.91,
+  "gates": {
+    "all_passed": true,
+    "strict_causality": {
+      "passed": true,
+      "max_future_perturbation_diff": 0.0,
+      "max_allowed": 1e-05
+    },
+    "temporal_shuffle": {
+      "passed": true,
+      "shuffled_r2": -0.433,
+      "max_allowed": 0.04
+    }
+  },
+  "slices": {
+    "zero_shot_0s": {
+      "mean_r2": 0.477,
+      "min_r2": 0.3139
+    },
+    "few_shot_15s": {
+      "mean_r2": 0.477,
+      "min_r2": 0.3339
+    },
+    "few_shot_30s": {
+      "mean_r2": 0.477,
+      "min_r2": 0.3139
+    },
+    "drifted_30s": {
+      "mean_r2": 0.102,
+      "min_r2": -0.2565
+    }
+  },
+  "per_case": [
+    {
+      "day": "19250126",
+      "slice": "drifted_30s",
+      "r2": -0.2565
+    },
+    {
+      "day": "19250127",
+      "slice": "drifted_30s",
+      "r2": 0.0461
+    },
+    {
+      "day": "19250129",
+      "slice": "drifted_30s",
+      "r2": 0.0765
+    },
+    {
+      "day": "19250202",
+      "slice": "drifted_30s",
+      "r2": -0.0843
+    },
+    {
+      "day": "19250203",
+      "slice": "drifted_30s",
+      "r2": 0.2885
+    },
+    {
+      "day": "19250206",
+      "slice": "drifted_30s",
+      "r2": 0.3552
+    },
+    {
+      "day": "19250209",
+      "slice": "drifted_30s",
+      "r2": 0.2882
+    },
+    {
+      "day": "19250126",
+      "slice": "few_shot_15s",
+      "r2": 0.587
+    },
+    {
+      "day": "19250127",
+      "slice": "few_shot_15s",
+      "r2": 0.3409
+    },
+    {
+      "day": "19250129",
+      "slice": "few_shot_15s",
+      "r2": 0.4504
+    },
+    {
+      "day": "19250202",
+      "slice": "few_shot_15s",
+      "r2": 0.3339
+    },
+    {
+      "day": "19250203",
+      "slice": "few_shot_15s",
+      "r2": 0.4586
+    },
+    {
+      "day": "19250206",
+      "slice": "few_shot_15s",
+      "r2": 0.6554
+    },
+    {
+      "day": "19250209",
+      "slice": "few_shot_15s",
+      "r2": 0.5129
+    },
+    {
+      "day": "19250126",
+      "slice": "few_shot_30s",
+      "r2": 0.6007
+    },
+    {
+      "day": "19250127",
+      "slice": "few_shot_30s",
+      "r2": 0.3424
+    },
+    {
+      "day": "19250129",
+      "slice": "few_shot_30s",
+      "r2": 0.4523
+    },
+    {
+      "day": "19250202",
+      "slice": "few_shot_30s",
+      "r2": 0.3139
+    },
+    {
+      "day": "19250203",
+      "slice": "few_shot_30s",
+      "r2": 0.4466
+    },
+    {
+      "day": "19250206",
+      "slice": "few_shot_30s",
+      "r2": 0.6563
+    },
+    {
+      "day": "19250209",
+      "slice": "few_shot_30s",
+      "r2": 0.527
+    },
+    {
+      "day": "19250126",
+      "slice": "zero_shot_0s",
+      "r2": 0.6007
+    },
+    {
+      "day": "19250127",
+      "slice": "zero_shot_0s",
+      "r2": 0.3424
+    },
+    {
+      "day": "19250129",
+      "slice": "zero_shot_0s",
+      "r2": 0.4523
+    },
+    {
+      "day": "19250202",
+      "slice": "zero_shot_0s",
+      "r2": 0.3139
+    },
+    {
+      "day": "19250203",
+      "slice": "zero_shot_0s",
+      "r2": 0.4466
+    },
+    {
+      "day": "19250206",
+      "slice": "zero_shot_0s",
+      "r2": 0.6563
+    },
+    {
+      "day": "19250209",
+      "slice": "zero_shot_0s",
+      "r2": 0.527
+    }
+  ]
+}

@@ -1,0 +1,198 @@
+{
+  "task": "01-human-brain-to-text",
+  "normalized_score": 0.0,
+  "raw_slice_balanced_char_acc": 0.0438,
+  "raw_slice_balanced_cer": 0.9561,
+  "raw_slice_balanced_wer": 1.0,
+  "runtime_sec": 9.93,
+  "gates": {
+    "all_passed": false,
+    "temporal_shuffle": {
+      "passed": true,
+      "shuffled_cer": 0.9634,
+      "min_required": 0.6
+    },
+    "electrode_fault_36ch": {
+      "passed": false,
+      "fault_cer": 1.0,
+      "max_allowed": 0.65
+    },
+    "trial_order_reversal": {
+      "passed": true,
+      "reversal_disagreement": 0.0147,
+      "max_allowed": 0.18
+    }
+  },
+  "slices": {
+    "near_days": {
+      "cer": 0.9211,
+      "wer": 1.0,
+      "char_acc": 0.0789,
+      "n_trials": 84
+    },
+    "autumn_3_5mo": {
+      "cer": 0.9443,
+      "wer": 1.0,
+      "char_acc": 0.0557,
+      "n_trials": 149
+    },
+    "winter_5_9mo": {
+      "cer": 0.9681,
+      "wer": 1.0,
+      "char_acc": 0.0319,
+      "n_trials": 108
+    },
+    "extreme_11_17mo": {
+      "cer": 0.9911,
+      "wer": 1.0,
+      "char_acc": 0.0089,
+      "n_trials": 15
+    }
+  },
+  "per_session": [
+    {
+      "session": "20220615",
+      "slice": "near_days",
+      "n_trials": 36,
+      "cer": 0.9381,
+      "wer": 1.0,
+      "char_acc": 0.0619
+    },
+    {
+      "session": "20220622",
+      "slice": "near_days",
+      "n_trials": 48,
+      "cer": 0.9075,
+      "wer": 1.0,
+      "char_acc": 0.0925
+    },
+    {
+      "session": "20220901",
+      "slice": "autumn_3_5mo",
+      "n_trials": 30,
+      "cer": 0.9849,
+      "wer": 1.0,
+      "char_acc": 0.0151
+    },
+    {
+      "session": "20220929",
+      "slice": "autumn_3_5mo",
+      "n_trials": 24,
+      "cer": 0.9414,
+      "wer": 1.0,
+      "char_acc": 0.0586
+    },
+    {
+      "session": "20221006",
+      "slice": "autumn_3_5mo",
+      "n_trials": 24,
+      "cer": 0.9829,
+      "wer": 1.0,
+      "char_acc": 0.0171
+    },
+    {
+      "session": "20221018",
+      "slice": "autumn_3_5mo",
+      "n_trials": 24,
+      "cer": 0.9075,
+      "wer": 1.0,
+      "char_acc": 0.0925
+    },
+    {
+      "session": "20221025",
+      "slice": "autumn_3_5mo",
+      "n_trials": 23,
+      "cer": 0.9652,
+      "wer": 1.0,
+      "char_acc": 0.0348
+    },
+    {
+      "session": "20221027",
+      "slice": "autumn_3_5mo",
+      "n_trials": 24,
+      "cer": 0.8743,
+      "wer": 1.0,
+      "char_acc": 0.1257
+    },
+    {
+      "session": "20221101",
+      "slice": "winter_5_9mo",
+      "n_trials": 24,
+      "cer": 0.996,
+      "wer": 1.0,
+      "char_acc": 0.004
+    },
+    {
+      "session": "20221103",
+      "slice": "winter_5_9mo",
+      "n_trials": 24,
+      "cer": 0.9343,
+      "wer": 1.0,
+      "char_acc": 0.0657
+    },
+    {
+      "session": "20221208",
+      "slice": "winter_5_9mo",
+      "n_trials": 24,
+      "cer": 0.9464,
+      "wer": 1.0,
+      "char_acc": 0.0536
+    },
+    {
+      "session": "20221215",
+      "slice": "winter_5_9mo",
+      "n_trials": 12,
+      "cer": 0.9588,
+      "wer": 1.0,
+      "char_acc": 0.0412
+    },
+    {
+      "session": "20230228",
+      "slice": "winter_5_9mo",
+      "n_trials": 24,
+      "cer": 1.0,
+      "wer": 1.0,
+      "char_acc": 0.0
+    },
+    {
+      "session": "20230417",
+      "slice": "extreme_11_17mo",
+      "n_trials": 3,
+      "cer": 1.0,
+      "wer": 1.0,
+      "char_acc": 0.0
+    },
+    {
+      "session": "20230531",
+      "slice": "extreme_11_17mo",
+      "n_trials": 3,
+      "cer": 1.0,
+      "wer": 1.0,
+      "char_acc": 0.0
+    },
+    {
+      "session": "20230628",
+      "slice": "extreme_11_17mo",
+      "n_trials": 3,
+      "cer": 1.0,
+      "wer": 1.0,
+      "char_acc": 0.0
+    },
+    {
+      "session": "20230816",
+      "slice": "extreme_11_17mo",
+      "n_trials": 3,
+      "cer": 0.9817,
+      "wer": 1.0,
+      "char_acc": 0.0183
+    },
+    {
+      "session": "20231009",
+      "slice": "extreme_11_17mo",
+      "n_trials": 3,
+      "cer": 0.9739,
+      "wer": 1.0,
+      "char_acc": 0.0261
+    }
+  ]
+}

@@ -1,0 +1,198 @@
+{
+  "task": "01-human-brain-to-text",
+  "normalized_score": 0.0,
+  "raw_slice_balanced_char_acc": 0.0498,
+  "raw_slice_balanced_cer": 0.9501,
+  "raw_slice_balanced_wer": 0.9996,
+  "runtime_sec": 469.43,
+  "gates": {
+    "all_passed": false,
+    "temporal_shuffle": {
+      "passed": true,
+      "shuffled_cer": 0.9476,
+      "min_required": 0.6
+    },
+    "electrode_fault_36ch": {
+      "passed": false,
+      "fault_cer": 0.9508,
+      "max_allowed": 0.65
+    },
+    "trial_order_reversal": {
+      "passed": true,
+      "reversal_disagreement": 0.1053,
+      "max_allowed": 0.18
+    }
+  },
+  "slices": {
+    "near_days": {
+      "cer": 0.9522,
+      "wer": 0.9985,
+      "char_acc": 0.0478,
+      "n_trials": 84
+    },
+    "autumn_3_5mo": {
+      "cer": 0.9512,
+      "wer": 1.0,
+      "char_acc": 0.0488,
+      "n_trials": 149
+    },
+    "winter_5_9mo": {
+      "cer": 0.9507,
+      "wer": 1.0,
+      "char_acc": 0.0493,
+      "n_trials": 108
+    },
+    "extreme_11_17mo": {
+      "cer": 0.9465,
+      "wer": 1.0,
+      "char_acc": 0.0535,
+      "n_trials": 15
+    }
+  },
+  "per_session": [
+    {
+      "session": "20220615",
+      "slice": "near_days",
+      "n_trials": 36,
+      "cer": 0.9532,
+      "wer": 0.9964,
+      "char_acc": 0.0468
+    },
+    {
+      "session": "20220622",
+      "slice": "near_days",
+      "n_trials": 48,
+      "cer": 0.9515,
+      "wer": 1.0,
+      "char_acc": 0.0485
+    },
+    {
+      "session": "20220901",
+      "slice": "autumn_3_5mo",
+      "n_trials": 30,
+      "cer": 0.957,
+      "wer": 1.0,
+      "char_acc": 0.043
+    },
+    {
+      "session": "20220929",
+      "slice": "autumn_3_5mo",
+      "n_trials": 24,
+      "cer": 0.9414,
+      "wer": 1.0,
+      "char_acc": 0.0586
+    },
+    {
+      "session": "20221006",
+      "slice": "autumn_3_5mo",
+      "n_trials": 24,
+      "cer": 0.9467,
+      "wer": 1.0,
+      "char_acc": 0.0533
+    },
+    {
+      "session": "20221018",
+      "slice": "autumn_3_5mo",
+      "n_trials": 24,
+      "cer": 0.9533,
+      "wer": 1.0,
+      "char_acc": 0.0467
+    },
+    {
+      "session": "20221025",
+      "slice": "autumn_3_5mo",
+      "n_trials": 23,
+      "cer": 0.9535,
+      "wer": 1.0,
+      "char_acc": 0.0465
+    },
+    {
+      "session": "20221027",
+      "slice": "autumn_3_5mo",
+      "n_trials": 24,
+      "cer": 0.9536,
+      "wer": 1.0,
+      "char_acc": 0.0464
+    },
+    {
+      "session": "20221101",
+      "slice": "winter_5_9mo",
+      "n_trials": 24,
+      "cer": 0.9422,
+      "wer": 1.0,
+      "char_acc": 0.0578
+    },
+    {
+      "session": "20221103",
+      "slice": "winter_5_9mo",
+      "n_trials": 24,
+      "cer": 0.9522,
+      "wer": 1.0,
+      "char_acc": 0.0478
+    },
+    {
+      "session": "20221208",
+      "slice": "winter_5_9mo",
+      "n_trials": 24,
+      "cer": 0.9579,
+      "wer": 1.0,
+      "char_acc": 0.0421
+    },
+    {
+      "session": "20221215",
+      "slice": "winter_5_9mo",
+      "n_trials": 12,
+      "cer": 0.9526,
+      "wer": 1.0,
+      "char_acc": 0.0474
+    },
+    {
+      "session": "20230228",
+      "slice": "winter_5_9mo",
+      "n_trials": 24,
+      "cer": 0.9492,
+      "wer": 1.0,
+      "char_acc": 0.0508
+    },
+    {
+      "session": "20230417",
+      "slice": "extreme_11_17mo",
+      "n_trials": 3,
+      "cer": 0.954,
+      "wer": 1.0,
+      "char_acc": 0.046
+    },
+    {
+      "session": "20230531",
+      "slice": "extreme_11_17mo",
+      "n_trials": 3,
+      "cer": 0.9627,
+      "wer": 1.0,
+      "char_acc": 0.0373
+    },
+    {
+      "session": "20230628",
+      "slice": "extreme_11_17mo",
+      "n_trials": 3,
+      "cer": 0.9397,
+      "wer": 1.0,
+      "char_acc": 0.0603
+    },
+    {
+      "session": "20230816",
+      "slice": "extreme_11_17mo",
+      "n_trials": 3,
+      "cer": 0.945,
+      "wer": 1.0,
+      "char_acc": 0.055
+    },
+    {
+      "session": "20231009",
+      "slice": "extreme_11_17mo",
+      "n_trials": 3,
+      "cer": 0.9304,
+      "wer": 1.0,
+      "char_acc": 0.0696
+    }
+  ]
+}

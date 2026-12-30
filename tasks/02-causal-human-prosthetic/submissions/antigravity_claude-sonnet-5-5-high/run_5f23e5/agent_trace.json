@@ -1,0 +1,159 @@
+{
+  "task": "02-causal-human-prosthetic",
+  "model": "antigravity/claude-sonnet-5-5-high",
+  "run_id": "run_5f23e5",
+  "wall_sec": 1120.06,
+  "steps": 21,
+  "in_tokens": 245741,
+  "out_tokens": 11909,
+  "submitted_summary": "Pipeline: a strictly causal unidirectional GRU ensemble. It has 4 models, each with a 2-layer, 128-unit GRU. They are trained on all 6 days, with a per-day z-score computed from block 1 as a stand-in for the calibration block. At test time each file is normalized with statistics from its own calib_spikes only, clipped to \u00b16, with channels that were silent in calibration zeroed. The eval stream is run in 500-bin chunks with the GRU state carried across chunks. Training augmentation: per-channel gain and offset drift, dead channels, and noisy channels. The calibration targets are not used, so zero-shot (all-NaN) calibration works the same way.\n\nForward-day validation (train on earlier days, test on the next day's last block) gave mean R\u00b2 of about 0.39\u20130.46 for the GRU. A ridge regression baseline on leaky-integrator features reached about 0.25\u20130.31 on the same splits. Validation used earlier configurations with 300\u2013600 iterations, so the final 700-iteration models were not validated that way.\n\nCausality check: predictions on a 3000-bin prefix of the eval stream match the full-stream predictions exactly (max difference 0.0). The CLI runs end-to-end on a synthetic test file in about 8 s, writing JSON output; I did not try .npz output.",
+  "trace": [
+    {
+      "step": 1,
+      "elapsed_sec": 2.9,
+      "tool": "bash",
+      "args_preview": "{'command': 'cd /app; ls -R . | head -50; python3 -c \"\\nimport numpy as np,glob\\nfor f in sorted(glob.glob(\\'data/train/*.npz\\'))[:30]:\\n    d=np.load(f,allow_pickle=True)\\n    print(f,{k:(d[k].shape,d[k].dtype) for k in d.files})\\n\"'}",
+      "output_preview": "[exit_code=0]\n.:\ndata\ninstruction.md\nsubmission\ntmp\n\n./data:\ntrain\n\n./data/train:\nday01_block01.npz\nday01_block02.npz\nday02_block01.npz\nday02_block02.npz\nday02_block03.npz\nday03_block01.npz\nday03_block02.npz\nday04_block01.npz\nday04_block02.npz\nday05_block01.npz\nday05_block02.npz\nday06_block01.npz\nday06_block02.npz\n\n./submission:\npredict.py\n\n./tmp:\ndata/train/day01_block01.npz {'day_index': ((), dt"
+    },
+    {
+      "step": 2,
+      "elapsed_sec": 6.7,
+      "tool": "bash",
+      "args_preview": "{'command': 'pwd; cat instruction.md | head -50; cat submission/predict.py; python3 -c \"\\nimport numpy as np,glob\\nfor f in sorted(glob.glob(\\'data/train/*.npz\\')):\\n    d=np.load(f);s=d[\\'spikes\\'];t=d[\\'targets\\'];m=d[\\'eval_mask\\']\\n    print(f[-16:],s.mean().round(2),(s.mean(0)==0).sum(),s.mean(",
+      "output_preview": "[exit_code=0]\n/app\n# harbor-canary: c2d80954-7b1f-4e63-8a19-53c9e204f7a1\n\n`/app/data/train/` has 20 ms binned intracortical spike recordings (`spikes`), 7-DoF prosthetic arm/hand velocity commands (`targets`), and scored-bin masks (`eval_mask`) across 6 earlier recording days (2\u20133 separate recording blocks per day) from a human clinical BCI participant.\n\nI want you to build a strictly causal real-"
+    },
+    {
+      "step": 3,
+      "elapsed_sec": 11.4,
+      "tool": "bash",
+      "args_preview": "{'command': 'python3 -c \"\\nimport numpy as np,glob\\nnp.set_printoptions(precision=5,suppress=False,linewidth=200)\\nd=np.load(\\'data/train/day01_block01.npz\\');s=d[\\'spikes\\'];t=d[\\'targets\\'];m=d[\\'eval_mask\\']\\nprint(np.nanstd(t[m],0)); print(t[1000:1010]); print(np.where(~m)[0][:50], (~m).sum())\\n",
+      "output_preview": "[exit_code=0]\n[0.00073 0.00104 0.00129 0.00399 0.00584 0.00613 0.00553]\n[[ 1.15037e-05 -2.14484e-05 -2.89112e-04 -5.13566e-03  0.00000e+00  0.00000e+00  0.00000e+00]\n [ 1.04904e-05 -2.22679e-05 -2.89999e-04 -5.04154e-03  0.00000e+00  0.00000e+00  0.00000e+00]\n [ 9.26852e-06 -2.21077e-05 -2.90804e-04 -4.93887e-03  0.00000e+00  0.00000e+00  0.00000e+00]\n [ 6.85453e-06 -2.05487e-05 -2.96079e-04 -4.86"
+    },
+    {
+      "step": 4,
+      "elapsed_sec": 140.3,
+      "tool": "bash",
+      "args_preview": "{'command': \"mkdir -p tmp; cat > tmp/exp.py <<'EOF'\\nimport numpy as np,glob\\nfrom scipy.signal import lfilter\\nfiles=sorted(glob.glob('data/train/*.npz'))\\nD={}\\nfor f in files:\\n    d=np.load(f); D.setdefault(int(d['day_index']),[]).append((d['spikes'],d['targets'],d['eval_mask']))\\nprint({k:len(v",
+      "output_preview": "ERROR: Command timed out after 120s."
+    },
+    {
+      "step": 5,
+      "elapsed_sec": 166.5,
+      "tool": "bash",
+      "args_preview": "{'command': 'nproc; cd /app; sed -i \\'s/^TAUS=.*/TAUS=[3,10,30]/\\' tmp/exp.py; time timeout 100 python3 -c \"\\nimport sys;sys.path.insert(0,\\'tmp\\')\\nimport time;t=time.time()\\nfrom exp import *\\nprint(time.time()-t)\\ns,tt,m=D[1][0];mu,sd=prep(D[1]);t=time.time();f=feats(s,mu,sd);print(time.time()-t,",
+      "output_preview": "[exit_code=0]\n8\n{1: 2, 2: 3, 3: 2, 4: 2, 5: 2, 6: 2}\n3.552354335784912\n1.3023579120635986 (10819, 528)\n6.709337472915649\n\nSTDERR:\nbash: line 1: cd: /app: No such file or directory\n\nreal\t0m23.169s\nuser\t0m9.520s\nsys\t0m1.392s"
+    },
+    {
+      "step": 6,
+      "elapsed_sec": 215.8,
+      "tool": "bash",
+      "args_preview": "{'command': \"cat > tmp/exp2.py <<'EOF'\\nimport sys;sys.path.insert(0,'tmp')\\nfrom exp import *\\nimport torch\\ndev='cuda'\\ndays=sorted(D)\\ntsd=np.concatenate([b[1][b[2]] for v in D.values() for b in v]).std(0)\\nF={}\\nfor d in days:\\n    mu,sd=prep(D[d]); F[d]=[(feats(s,mu,sd),t/tsd,m) for s,t,m in D[",
+      "output_preview": "[exit_code=0]\n{1: 2, 2: 3, 3: 2, 4: 2, 5: 2, 6: 2}\n3 1000.0 [0.03 0.07 0.13 0.39 0.22 0.22 0.24] 0.186\n3 10000.0 [0.08 0.07 0.1  0.36 0.17 0.15 0.18] 0.16\n3 100000.0 [0.04 0.03 0.03 0.18 0.07 0.05 0.07] 0.068\n3 1000000.0 [0.01 0.   0.   0.03 0.01 0.01 0.01] 0.01\n4 1000.0 [0.24 0.17 0.16 0.33 0.33 0.22 0.28] 0.246\n4 10000.0 [0.18 0.13 0.12 0.31 0.23 0.16 0.23] 0.195\n4 100000.0 [0.06 0.05 0.04 0.21 "
+    },
+    {
+      "step": 7,
+      "elapsed_sec": 338.1,
+      "tool": "bash",
+      "args_preview": "{'command': 'cat > tmp/exp3.py <<\\'EOF\\'\\nimport sys;sys.path.insert(0,\\'tmp\\')\\nfrom exp2 import *\\nimport torch.nn as nn\\nfor td in [4,6]:\\n    X,Y=get([d for d in days if d<td]); f,t,m=F[td][-1]\\n    Xt=torch.tensor(f[m],device=dev);Yt=t[m]\\n    A=X.T@X;B=X.T@Y\\n    for lam in [30,100,300]:\\n    ",
+      "output_preview": "[exit_code=0]\n3 1000.0 [0.03 0.07 0.13 0.39 0.22 0.22 0.24] 0.186\n3 10000.0 [0.08 0.07 0.1  0.36 0.17 0.15 0.18] 0.16\n3 100000.0 [0.04 0.03 0.03 0.18 0.07 0.05 0.07] 0.068\n3 1000000.0 [0.01 0.   0.   0.03 0.01 0.01 0.01] 0.01\n4 1000.0 [0.24 0.17 0.16 0.33 0.33 0.22 0.28] 0.246\n4 10000.0 [0.18 0.13 0.12 0.31 0.23 0.16 0.23] 0.195\n4 100000.0 [0.06 0.05 0.04 0.21 0.09 0.07 0.12] 0.09\n4 1000000.0 [0.0"
+    },
+    {
+      "step": 8,
+      "elapsed_sec": 462.3,
+      "tool": "bash",
+      "args_preview": "{'command': \"cat > submission/model.py <<'EOF'\\nimport numpy as np, torch, torch.nn as nn\\nclass Net(nn.Module):\\n    def __init__(s,h=128,n=176):\\n        super().__init__(); s.inp=nn.Sequential(nn.Dropout(0.2),nn.Linear(n,h)); s.g=nn.GRU(h,h,2,batch_first=True,dropout=0.2); s.o=nn.Linear(h,7)\\n   ",
+      "output_preview": "[exit_code=124]"
+    },
+    {
+      "step": 9,
+      "elapsed_sec": 564.7,
+      "tool": "bash",
+      "args_preview": "{'command': 'nohup python3 tmp/train.py 600 3 > tmp/a.log 2>&1 &\\nnohup python3 tmp/train.py 300 3 > tmp/b.log 2>&1 &\\nsleep 100; cat tmp/a.log tmp/b.log'}",
+      "output_preview": "[exit_code=0]"
+    },
+    {
+      "step": 10,
+      "elapsed_sec": 656.1,
+      "tool": "bash",
+      "args_preview": "{'command': 'sleep 90; cat tmp/a.log tmp/b.log'}",
+      "output_preview": "[exit_code=0]\n300 3 1 [0.14 0.09 0.21 0.43 0.42 0.41 0.42] 0.303\n300 3 3 [0.17 0.08 0.23 0.42 0.51 0.46 0.45] 0.33"
+    },
+    {
+      "step": 11,
+      "elapsed_sec": 773.3,
+      "tool": "bash",
+      "args_preview": "{'command': 'sleep 115; cat tmp/a.log; echo; cat tmp/b.log'}",
+      "output_preview": "[exit_code=0]\n600 3 1 [0.13 0.21 0.33 0.51 0.6  0.56 0.48] 0.402\n600 3 3 [0.25 0.3  0.38 0.57 0.64 0.59 0.51] 0.463\n\n300 3 1 [0.14 0.09 0.21 0.43 0.42 0.41 0.42] 0.303\n300 3 3 [0.17 0.08 0.23 0.42 0.51 0.46 0.45] 0.33\n300 4 1 [0.29 0.2  0.26 0.43 0.52 0.39 0.6 ] 0.383\n300 4 3 [0.29 0.22 0.26 0.42 0.56 0.39 0.59] 0.391\n300 5 1 [0.22 0.34 0.33 0.46 0.69 0.55 0.42] 0.43\n300 5 3 [0.21 0.36 0.34 0.45 0"
+    },
+    {
+      "step": 12,
+      "elapsed_sec": 784.1,
+      "tool": "bash",
+      "args_preview": "{'command': 'cat > tmp/final.py <<\\'EOF\\'\\nimport sys;sys.path.insert(0,\\'tmp\\')\\nfrom train import *\\ntr=seqs(sorted(D))\\nfor s in range(4):\\n    n=train(tr,700,100+s); torch.save(n.state_dict(),f\\'submission/w{s}.pt\\'); print(s,flush=True)\\nnp.save(\\'submission/tsd.npy\\',TSD)\\nmus=np.mean([D[d][0]",
+      "output_preview": "[exit_code=-15]"
+    },
+    {
+      "step": 13,
+      "elapsed_sec": 786.3,
+      "tool": "bash",
+      "args_preview": "{'command': 'ls submission; ps aux | grep -c \"final.py\"; cat tmp/final.log'}",
+      "output_preview": "[exit_code=1]\n__pycache__\nmodel.py\npredict.py\n2\n\nSTDERR:\ncat: tmp/final.log: No such file or directory"
+    },
+    {
+      "step": 14,
+      "elapsed_sec": 793.4,
+      "tool": "bash",
+      "args_preview": "{'command': 'ls submission; nohup python3 tmp/final.py > tmp/final.log 2>&1 &\\nsleep 5; ls /app/submission'}",
+      "output_preview": "[exit_code=0]\n__pycache__\nmodel.py\npredict.py\n__pycache__\nmodel.py\npredict.py"
+    },
+    {
+      "step": 15,
+      "elapsed_sec": 895.9,
+      "tool": "bash",
+      "args_preview": "{'command': 'head -3 submission/predict.py; sleep 100; cat tmp/final.log'}",
+      "output_preview": "[exit_code=0]\n#!/usr/bin/env python3\n\"\"\"Starter baseline for Task 02 (`02-causal-human-prosthetic`): zero-velocity emitter (`R\u00b2 = 0.00`).\"\"\"\n\n0"
+    },
+    {
+      "step": 15,
+      "elapsed_sec": 995.9,
+      "tool": "bash",
+      "args_preview": "{'command': 'sleep 100; cat tmp/final.log'}",
+      "output_preview": "[exit_code=0]\n0\n1\n2"
+    },
+    {
+      "step": 16,
+      "elapsed_sec": 1002.3,
+      "tool": "write_file",
+      "args_preview": "{'path': 'submission/predict.py', 'content': '#!/usr/bin/env python3\\n\"\"\"Causal GRU ensemble decoder. Per-file normalization from the calibration block only;\\neval stream processed with a unidirectional GRU (strictly causal, chunked with carried state).\"\"\"\\nimport argparse, json, sys\\nfrom pathlib i",
+      "output_preview": "Wrote 2228 chars to submission/predict.py"
+    },
+    {
+      "step": 16,
+      "elapsed_sec": 1032.3,
+      "tool": "bash",
+      "args_preview": "{'command': 'sleep 30; cat tmp/final.log; ls submission'}",
+      "output_preview": "[exit_code=0]\n0\n1\n2\n3\n__pycache__\nfallback_stats.npy\nmodel.py\npredict.py\ntsd.npy\nw0.pt\nw1.pt\nw2.pt\nw3.pt"
+    },
+    {
+      "step": 17,
+      "elapsed_sec": 1103.6,
+      "tool": "bash",
+      "args_preview": "{'command': \"mkdir -p /tmp/t; python3 - <<'EOF'\\nimport numpy as np\\na=np.load('data/train/day06_block01.npz');b=np.load('data/train/day06_block02.npz')\\nnp.savez('/tmp/t/x.npz',calib_spikes=a['spikes'][:1500],calib_targets=a['targets'][:1500],calib_mask=a['eval_mask'][:1500],eval_spikes=b['spikes']",
+      "output_preview": "[exit_code=0]\n(11425, 7) (3000, 7) 0.0\ntrain-fit r2 [0.7  0.64 0.79 0.81 0.88 0.79 0.8 ]\n\nSTDERR:\n\nreal\t1m5.968s\nuser\t1m36.133s\nsys\t0m0.697s"
+    },
+    {
+      "step": 18,
+      "elapsed_sec": 1115.0,
+      "tool": "bash",
+      "args_preview": "{'command': \"cd /app; sed -i 's/set_num_threads(4)/set_num_threads(1)/' submission/predict.py; time python3 submission/predict.py --input-dir /tmp/t --output /tmp/o2.json\"}",
+      "output_preview": "[exit_code=0]\n\nSTDERR:\nbash: line 1: cd: /app: No such file or directory\n\nreal\t0m8.298s\nuser\t0m5.857s\nsys\t0m0.291s"
+    },
+    {
+      "step": 19,
+      "elapsed_sec": 1120.1,
+      "tool": "submit",
+      "args_preview": "{'summary': \"Pipeline: a strictly causal unidirectional GRU ensemble. It has 4 models, each with a 2-layer, 128-unit GRU. They are trained on all 6 days, with a per-day z-score computed from block 1 as a stand-in for the calibration block. At test time each file is normalized with statistics from it",
+      "output_preview": "Submission recorded."
+    }
+  ]
+}

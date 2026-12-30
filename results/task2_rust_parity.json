@@ -1,0 +1,11 @@
+{
+  "total_bins": 68932,
+  "total_compute_ms": 1607.385,
+  "us_per_bin": 23.318,
+  "rust_binary_bytes": 4555976,
+  "rust_source_lines": 186,
+  "max_abs_parity_error": 6.938893903907228e-18,
+  "mean_abs_parity_error": 1.807634589379535e-19,
+  "realtime_budget_us": 20000.0,
+  "realtime_headroom_x": 857.7
+}

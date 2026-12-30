@@ -1,0 +1,187 @@
+{
+  "task": "02-causal-human-prosthetic",
+  "model": "antigravity/claude-opus-5-5-high",
+  "run_id": "run_14063d",
+  "wall_sec": 854.81,
+  "steps": 25,
+  "in_tokens": 371273,
+  "out_tokens": 19331,
+  "submitted_summary": "Strictly causal ridge decoder in /app/submission/ (predict.py, common.py, ridge_weights.npz). Each channel is normalized as a sqrt-rate z-score using statistics from calib_spikes only; nothing is computed from eval_spikes. Channels silent in calibration are zeroed and z-scores are clipped to \u00b15 to limit noisy electrodes. Features are one-sided exponential filters (tau 2/5/12/30 bins) plus a bias, fed to a ridge regression trained on all 6 days (lambda=1000). When calib_targets are finite, the weights are refit on the calibration block with strong shrinkage toward the pretrained weights (mu=30000); all-NaN targets give the zero-shot pretrained model. Leave-one-day-out validation (recording 1 as calibration, scored on recording 2): mean R\u00b2 \u2248 0.24 both zero-shot and with calibration labels; the refit itself adds almost nothing. Causality check: replacing eval bins \u22652000 with Poisson noise left earlier predictions exactly unchanged (max diff 0). A smoke test on synthetic test-format files (with labels, all-NaN labels, noisy-channel corruption) ran cleanly with the correct (T_eval,7) output shape. Caveat: the full requested run on /app/data/train had not finished writing /tmp/test_out.json when checked after about 45 s, so that exact command is unverified. A GRU alternative was dropped: the GPU was out of memory and CPU training was too slow.",
+  "trace": [
+    {
+      "step": 1,
+      "elapsed_sec": 4.0,
+      "tool": "bash",
+      "args_preview": "{'command': 'cd /app; ls -la data/train | head; ls data; find . -maxdepth 2 | grep -v data/train | head -30; python3 -c \"\\nimport numpy as np,glob\\nfor f in sorted(glob.glob(\\'data/train/*.npz\\')):\\n    d=np.load(f,allow_pickle=True)\\n    print(f,{k:(d[k].shape,d[k].dtype) for k in d.files})\\n\"'}",
+      "output_preview": "[exit_code=0]\ntotal 8276\ndrwxr-xr-x 2 dell dell    300 Dec 24 19:49 .\ndrwxr-xr-x 3 dell dell     60 Dec 24 19:49 ..\n-rw-r--r-- 1 dell dell 643162 Dec 24 19:21 day01_block01.npz\n-rw-r--r-- 1 dell dell 382093 Dec 24 19:21 day01_block02.npz\n-rw-r--r-- 1 dell dell 714785 Dec 24 19:21 day02_block01.npz\n-rw-r--r-- 1 dell dell 407214 Dec 24 19:21 day02_block02.npz\n-rw-r--r-- 1 dell dell 386258 Dec 24 19:"
+    },
+    {
+      "step": 2,
+      "elapsed_sec": 9.8,
+      "tool": "bash",
+      "args_preview": "{'command': 'pwd; cat instruction.md; cat submission/predict.py; ls tmp'}",
+      "output_preview": "[exit_code=0]\n/app\n# harbor-canary: c2d80954-7b1f-4e63-8a19-53c9e204f7a1\n\n`/app/data/train/` has 20 ms binned intracortical spike recordings (`spikes`), 7-DoF prosthetic arm/hand velocity commands (`targets`), and scored-bin masks (`eval_mask`) across 6 earlier recording days (2\u20133 separate recording blocks per day) from a human clinical BCI participant.\n\nI want you to build a strictly causal real-"
+    },
+    {
+      "step": 2,
+      "elapsed_sec": 10.4,
+      "tool": "bash",
+      "args_preview": "{'command': 'python3 -c \"\\nimport numpy as np,glob\\nfor f in sorted(glob.glob(\\'data/train/*.npz\\')):\\n    d=np.load(f)\\n    s=d[\\'spikes\\'];y=d[\\'targets\\'];m=d[\\'eval_mask\\']\\n    print(f[-17:-4], \\'mask%.2f\\'%m.mean(), \\'rate%.3f\\'%s.mean(), \\'max%d\\'%s.max(), \\'dead\\',(s.mean(0)==0).sum(), \\'nan",
+      "output_preview": "[exit_code=0]\nday01_block01 mask0.98 rate0.258 max7 dead 1 nan 0 0 ystd [0.   0.   0.   0.   0.01 0.01 0.01] ymean [ 0.  0. -0.  0. -0.  0.  0.]\nday01_block02 mask0.96 rate0.250 max7 dead 1 nan 0 0 ystd [0.   0.   0.   0.   0.01 0.01 0.01] ymean [ 0. -0.  0. -0.  0.  0.  0.]\nday02_block01 mask0.97 rate0.258 max8 dead 1 nan 0 0 ystd [0.   0.   0.   0.   0.01 0.01 0.01] ymean [ 0. -0. -0. -0.  0.  0"
+    },
+    {
+      "step": 3,
+      "elapsed_sec": 52.3,
+      "tool": "bash",
+      "args_preview": "{'command': 'python3 -c \"\\nimport numpy as np,glob\\nfs=sorted(glob.glob(\\'data/train/*.npz\\'))\\nR=[]\\nfor f in fs:\\n    d=np.load(f); s=d[\\'spikes\\'];y=d[\\'targets\\']\\n    print(f[-17:-4], np.array2string(y.std(0),precision=5), \\'frac0\\',np.round((np.abs(y)<1e-6).mean(0),2))\\n    R.append(s.mean(0))",
+      "output_preview": "[exit_code=0]\nday01_block01 [0.00072 0.00103 0.00127 0.00398 0.00577 0.00606 0.00546] frac0 [0.22 0.11 0.23 0.03 0.47 0.43 0.69]\nday01_block02 [0.00059 0.00094 0.00075 0.00381 0.00551 0.00639 0.00545] frac0 [0.21 0.11 0.25 0.05 0.37 0.42 0.68]\nday02_block01 [0.00057 0.00073 0.00106 0.0042  0.00567 0.00602 0.00548] frac0 [0.25 0.12 0.22 0.04 0.53 0.57 0.7 ]\nday02_block02 [0.00073 0.00105 0.00127 0."
+    },
+    {
+      "step": 4,
+      "elapsed_sec": 62.9,
+      "tool": "bash",
+      "args_preview": "{'command': 'python3 -c \"\\nimport numpy as np,glob\\nfs=sorted(glob.glob(\\'data/train/*.npz\\'))\\nR=[];V=[]\\nfor f in fs:\\n    d=np.load(f); s=d[\\'spikes\\']; R.append(s.mean(0)); V.append(s.std(0))\\nR=np.array(R)\\nnp.set_printoptions(linewidth=200)\\nprint(np.round(np.corrcoef(R),2))\\n# within-block no",
+      "output_preview": "[exit_code=0]\n[[1.   0.99 0.74 0.74 0.73 0.74 0.77 0.74 0.75 0.75 0.74 0.74 0.75]\n [0.99 1.   0.74 0.74 0.74 0.74 0.77 0.74 0.75 0.76 0.75 0.73 0.75]\n [0.74 0.74 1.   0.99 0.98 0.79 0.79 0.76 0.76 0.8  0.8  0.79 0.79]\n [0.74 0.74 0.99 1.   0.99 0.78 0.8  0.77 0.77 0.8  0.82 0.79 0.8 ]\n [0.73 0.74 0.98 0.99 1.   0.79 0.8  0.74 0.75 0.79 0.8  0.77 0.77]\n [0.74 0.74 0.79 0.78 0.79 1.   0.98 0.84 0.86"
+    },
+    {
+      "step": 5,
+      "elapsed_sec": 72.5,
+      "tool": "write_file",
+      "args_preview": "{'path': 'submission/common.py', 'content': 'import numpy as np\\n\\nTAUS = (2.0, 5.0, 12.0, 30.0)  # bins (20 ms) exponential smoothing time constants\\n\\n\\ndef calib_norm_stats(calib_spikes, eps=0.05):\\n    \"\"\"Per-channel mean/std from the calibration block (separate recording => no eval leakage).\"\"\"",
+      "output_preview": "Wrote 1173 chars to submission/common.py"
+    },
+    {
+      "step": 6,
+      "elapsed_sec": 204.6,
+      "tool": "bash",
+      "args_preview": "{'command': \"cd /app && cat > exp_ridge.py <<'EOF'\\nimport numpy as np,glob,sys\\nsys.path.insert(0,'submission')\\nfrom common import *\\nfs=sorted(glob.glob('data/train/*.npz'))\\nD={}\\nfor f in fs:\\n    d=np.load(f); D.setdefault(int(d['day_index']),[]).append((d['spikes'],d['targets'],d['eval_mask']",
+      "output_preview": "ERROR: Command timed out after 120s."
+    },
+    {
+      "step": 7,
+      "elapsed_sec": 235.7,
+      "tool": "bash",
+      "args_preview": "{'command': 'cd /app && python3 -c \"\\nimport time,numpy as np,sys\\nsys.path.insert(0,\\'submission\\')\\nfrom common import *\\nd=np.load(\\'data/train/day01_block01.npz\\');t=time.time()\\nmu,sd,bad=calib_norm_stats(d[\\'spikes\\'][:3000]);z=normalize(d[\\'spikes\\'],mu,sd,bad);print(time.time()-t)\\nF=causal_",
+      "output_preview": "[exit_code=0]\n0.13766789436340332\n2.726813316345215 (10819, 704)\ngram 6.743132829666138\n8"
+    },
+    {
+      "step": 8,
+      "elapsed_sec": 259.4,
+      "tool": "bash",
+      "args_preview": "{'command': \"cd /app && cat > exp_ridge.py <<'EOF'\\nimport numpy as np,glob,sys,torch\\nsys.path.insert(0,'submission')\\nfrom common import *\\ndev='cuda'\\nfs=sorted(glob.glob('data/train/*.npz'))\\nD={}\\nfor f in fs:\\n    d=np.load(f); D.setdefault(int(d['day_index']),[]).append((d['spikes'],d['target",
+      "output_preview": "[exit_code=1]\n\nSTDERR:\n/app/exp_ridge.py:17: UserWarning: nvmlInit_v2 failed; omitting per-process memory info from CUDA out-of-memory messages. (Triggered internally at /__w/pytorch/pytorch/c10/cuda/CUDACachingAllocator.cpp:1481.)\n  F[d]=[torch.tensor(np.c_[causal_ema_features(normalize(b[0],mu,sd,bad)),np.ones(len(b[0]))],dtype=torch.float32,device=dev) for b in bl]\nTraceback (most recent call l"
+    },
+    {
+      "step": 9,
+      "elapsed_sec": 262.3,
+      "tool": "bash",
+      "args_preview": "{'command': 'nvidia-smi --query-gpu=memory.used,memory.total --format=csv; ps aux | grep -v grep | grep python | head'}",
+      "output_preview": "[exit_code=0]\nFailed to initialize NVML: Driver/library version mismatch\nNVML library version: 620.85\ndell        1611  0.0  0.0 569464  6424 ?        Sl   Nov28   0:13 /usr/bin/python /usr/bin/udiskie --automount --no-notify --no-tray\ndell        1918  0.0  0.0  36296  8152 ?        Ss   Nov28   0:00 /usr/bin/python3 /usr/bin/uwsm aux app-daemon\ndell        6443  0.0  0.0 213060   512 ?        Ss"
+    },
+    {
+      "step": 10,
+      "elapsed_sec": 303.4,
+      "tool": "bash",
+      "args_preview": "{'command': 'cd /app && sed -i \"s/dev=\\'cuda\\'/dev=\\'cpu\\'; torch.set_num_threads(8)/\" exp_ridge.py && time timeout 115 python3 exp_ridge.py 3000 100,1000,10000 300,3000,30000'}",
+      "output_preview": "[exit_code=0]\nlam 100.0 zero-shot 0.2125 [0.067 0.12  0.057 0.346 0.325 0.281 0.292] per-day [0.184 0.243 0.201 0.251 0.284 0.112]\n   ft mu2 300.0 0.0401 per-day [-0.058  0.102  0.041  0.057  0.063  0.036]\n   ft mu2 3000.0 0.1944 per-day [0.154 0.24  0.184 0.209 0.223 0.157]\n   ft mu2 30000.0 0.2165 per-day [0.189 0.25  0.204 0.247 0.276 0.134]\nlam 1000.0 zero-shot 0.2374 [0.125 0.162 0.122 0.368 "
+    },
+    {
+      "step": 11,
+      "elapsed_sec": 329.1,
+      "tool": "write_file",
+      "args_preview": "{'content': 'import torch\\nimport torch.nn as nn\\n\\n\\nclass CausalGRUDecoder(nn.Module):\\n    \"\"\"Unidirectional (strictly causal) decoder: per-channel affine -> causal conv -> GRU -> linear.\"\"\"\\n\\n    def __init__(self, n_ch=176, hid=256, n_out=7, k=4, layers=2, drop=0.2):\\n        super().__init__(",
+      "output_preview": "Wrote 863 chars to submission/model.py"
+    },
+    {
+      "step": 11,
+      "elapsed_sec": 329.1,
+      "tool": "write_file",
+      "args_preview": "{'path': 'train_gru.py', 'content': \"import numpy as np, glob, sys, torch, time, json\\nsys.path.insert(0, 'submission')\\nfrom common import calib_norm_stats, normalize\\nfrom model import CausalGRUDecoder\\n\\ntorch.set_num_threads(8)\\ntorch.manual_seed(0); np.random.seed(0)\\nVAL_DAYS = [int(x) for x i",
+      "output_preview": "Wrote 3638 chars to train_gru.py"
+    },
+    {
+      "step": 12,
+      "elapsed_sec": 453.0,
+      "tool": "bash",
+      "args_preview": "{'command': 'cd /app && nohup python3 train_gru.py 5,6 30 /tmp/gru_val.pt > /tmp/gru_val.log 2>&1 &\\nsleep 90; cat /tmp/gru_val.log'}",
+      "output_preview": "ERROR: Command timed out after 120s."
+    },
+    {
+      "step": 13,
+      "elapsed_sec": 455.3,
+      "tool": "bash",
+      "args_preview": "{'command': 'cat /tmp/gru_val.log'}",
+      "output_preview": "[exit_code=0]"
+    },
+    {
+      "step": 14,
+      "elapsed_sec": 457.7,
+      "tool": "bash",
+      "args_preview": "{'command': 'ps aux | grep train_gru | grep -v grep | head -3; ls -la /tmp/gru_val*'}",
+      "output_preview": "[exit_code=0]\ndell     4004801  0.0  0.0   4992  1868 ?        S    19:55   0:00 bash -c cd /app && nohup python3 train_gru.py 5,6 30 /tmp/gru_val.pt > /tmp/gru_val.log 2>&1 & sleep 90; cat /tmp/gru_val.log\ndell     4004803  302  2.4 10239840 1583780 ?    Rl   19:55   6:17 python3 train_gru.py 5,6 30 /tmp/gru_val.pt\n-rw-r--r-- 1 dell dell 0 Dec 24 19:55 /tmp/gru_val.log"
+    },
+    {
+      "step": 15,
+      "elapsed_sec": 474.9,
+      "tool": "write_file",
+      "args_preview": "{'path': 'submission/predict.py', 'content': '#!/usr/bin/env python3\\n\"\"\"Strictly causal 7-DoF velocity decoder.\\n\\nPipeline per test file:\\n  1. Per-channel normalization stats (sqrt-rate mean/std) computed ONLY from the\\n     calibration block (Recording 1) -> no statistics from eval_spikes are us",
+      "output_preview": "Wrote 4096 chars to submission/predict.py"
+    },
+    {
+      "step": 15,
+      "elapsed_sec": 534.9,
+      "tool": "bash",
+      "args_preview": "{'command': 'sleep 60; cat /tmp/gru_val.log'}",
+      "output_preview": "[exit_code=0]"
+    },
+    {
+      "step": 16,
+      "elapsed_sec": 638.9,
+      "tool": "bash",
+      "args_preview": "{'command': 'sleep 100; cat /tmp/gru_val.log'}",
+      "output_preview": "[exit_code=0]"
+    },
+    {
+      "step": 17,
+      "elapsed_sec": 704.6,
+      "tool": "bash",
+      "args_preview": "{'command': 'sleep 60; cat /tmp/gru_val.log; ps -o etime,time -p $(pgrep -f \"train_gru.py 5,6\")'}",
+      "output_preview": "[exit_code=0]\n    ELAPSED     TIME\n      06:11 00:00:00\n      06:11 00:12:38\n      01:00 00:00:00"
+    },
+    {
+      "step": 18,
+      "elapsed_sec": 726.1,
+      "tool": "bash",
+      "args_preview": "{'command': 'cd /app && pkill -f train_gru; rm -f submission/model.py; cat > fit_ridge.py <<\\'EOF\\'\\nimport numpy as np,glob,sys\\nsys.path.insert(0,\\'submission\\')\\nfrom common import *\\nCAL=3000; LAM=1000.\\nfs=sorted(glob.glob(\\'data/train/*.npz\\')); D={}\\nfor f in fs:\\n    d=np.load(f); D.setdefau",
+      "output_preview": "[exit_code=-15]"
+    },
+    {
+      "step": 19,
+      "elapsed_sec": 729.7,
+      "tool": "bash",
+      "args_preview": "{'command': 'cd /app && ls submission; pgrep -f \"train_gru.py 5\" || echo none-running; ls fit_ridge.py 2>&1'}",
+      "output_preview": "[exit_code=2]\n__pycache__\ncommon.py\nmodel.py\npredict.py\n4009246\nls: cannot access 'fit_ridge.py': No such file or directory"
+    },
+    {
+      "step": 20,
+      "elapsed_sec": 799.1,
+      "tool": "bash",
+      "args_preview": "{'command': 'cd /app && kill 4009246 2>/dev/null; rm -f submission/model.py; rm -rf submission/__pycache__\\ncat > fit_ridge.py <<\\'EOF\\'\\nimport numpy as np,glob,sys\\nsys.path.insert(0,\\'submission\\')\\nfrom common import *\\nCAL=3000; LAM=1000.\\nfs=sorted(glob.glob(\\'data/train/*.npz\\')); D={}\\nfor f",
+      "output_preview": "[exit_code=0]\n(705, 7)\ntotal 28\ndrwxr-xr-x 3 dell dell   120 Dec 24 20:03 .\ndrwxr-xr-x 6 dell dell   200 Dec 24 20:02 ..\ndrwxr-xr-x 2 dell dell    60 Dec 24 20:02 __pycache__\n-rw-r--r-- 1 dell dell  1173 Dec 24 19:51 common.py\n-rw-r--r-- 1 dell dell  3050 Dec 24 20:02 predict.py\n-rw-r--r-- 1 dell dell 20260 Dec 24 20:03 ridge_weights.npz\n{'a': (4000, 7), 'b': (4000, 7), 'c': (4000, 7)} causal max "
+    },
+    {
+      "step": 21,
+      "elapsed_sec": 847.5,
+      "tool": "bash",
+      "args_preview": "{'command': 'sleep 45; cat /tmp/pred.log; python3 -c \"\\nimport json;d=json.load(open(\\'/tmp/test_out.json\\'));print(len(d),{k:(len(v),len(v[0])) for k,v in list(d.items())[:2]})\"'}",
+      "output_preview": "[exit_code=1]\n\nSTDERR:\nTraceback (most recent call last):\n  File \"<string>\", line 2, in <module>\nFileNotFoundError: [Errno 2] No such file or directory: '/tmp/test_out.json'"
+    },
+    {
+      "step": 22,
+      "elapsed_sec": 854.8,
+      "tool": "submit",
+      "args_preview": "{'summary': 'Strictly causal ridge decoder in /app/submission/ (predict.py, common.py, ridge_weights.npz). Each channel is normalized as a sqrt-rate z-score using statistics from calib_spikes only; nothing is computed from eval_spikes. Channels silent in calibration are zeroed and z-scores are clipp",
+      "output_preview": "Submission recorded."
+    }
+  ]
+}

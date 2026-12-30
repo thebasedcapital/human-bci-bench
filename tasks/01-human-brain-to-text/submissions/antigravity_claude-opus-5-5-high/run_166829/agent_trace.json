@@ -1,0 +1,194 @@
+{
+  "task": "01-human-brain-to-text",
+  "model": "antigravity/claude-opus-5-5-high",
+  "run_id": "run_166829",
+  "wall_sec": 1325.89,
+  "steps": 26,
+  "in_tokens": 355181,
+  "out_tokens": 19076,
+  "submitted_summary": "Submitted, but not validated: there's no local accuracy measurement, and the end-to-end run with the trained model was not confirmed.\n\nPipeline: `submission/predict.py` and `common.py` (plus `train.py`).\n- Per session, without labels: clean up NaNs and negative values, cap channel bursts at a high quantile, take the square root, Gaussian-smooth, z-score against a rolling 6000-bin (~2 min) mean and standard deviation, and zero out dead channels. Then downsample to 80 ms frames.\n- Decoder: a dilated depthwise-convolution network (192 hidden units, ~2.3M parameters) trained with CTC loss over the 31-character alphabet. Predict uses greedy decoding and averages any `model*.pt` files it finds.\n- Training augmentation simulates the expected shifts: time stretching, per-channel gain and offset changes, slow offset ramps, mixing between channels, channel dropout, burst channels and added noise.\n- If a trial fails or no model is present, predict outputs a length-based filler string so the file is always complete.\n\nStatus:\n- `submission/model_a.pt` is from about epoch 10 of a planned 150, trained on all 8 sessions. At that point the CTC loss was about 4.1, which usually means the model is still outputting mostly blanks. Training was still running and overwriting this file every 10 epochs, so the final weights depend on when grading copies the folder.\n- No validation number exists. The held-out run (sessions 7 and 8) crashed because other processes had filled the shared GPU (only 0.1\u20131 GB free, with repeated out-of-memory errors). I didn't get to run the planned drift, dead-channel or burst tests.\n- Smoke tests:\n  - Before any weights existed, the command ran in 36 s and returned the right number of strings for all 8 sessions (30/48/36/48/48/47/25/48). Those strings were all filler like \"the>the>\u2026\", so the decoding path itself wasn't tested.\n  - With `model_a.pt` present, a re-run hit my 40 s timeout on CPU and never finished.\n- Path note: the scripts find their files relative to their own location rather than a hard-coded `/app` path.\n\nExpect a weak result, likely close to the filler baseline unless the copied checkpoint is from late in training. To finish: let training complete (or rerun `python3 submission/train.py epochs=150 val=` with the GPU free), check the held-out error rate with `val=7,8`, and confirm predict finishes in time.",
+  "trace": [
+    {
+      "step": 1,
+      "elapsed_sec": 6.8,
+      "tool": "bash",
+      "args_preview": "{'command': 'cd /app; ls -la data/train submission 2>&1; python3 -c \"\\nimport numpy as np,glob\\nfor f in sorted(glob.glob(\\'data/train/*.npz\\')):\\n    d=np.load(f,allow_pickle=True)\\n    print(f,{k:(d[k].shape,d[k].dtype) for k in d.files})\\nd=np.load(sorted(glob.glob(\\'data/train/*.npz\\'))[0],allow",
+      "output_preview": "[exit_code=0]\ndata/train:\ntotal 29500\ndrwxr-xr-x 2 dell dell     200 Dec 24 19:49 .\ndrwxr-xr-x 3 dell dell      60 Dec 24 19:49 ..\n-rw-r--r-- 1 dell dell 2415329 Dec 24 19:21 train_01.npz\n-rw-r--r-- 1 dell dell 4110919 Dec 24 19:21 train_02.npz\n-rw-r--r-- 1 dell dell 4164367 Dec 24 19:21 train_03.npz\n-rw-r--r-- 1 dell dell 4125069 Dec 24 19:21 train_04.npz\n-rw-r--r-- 1 dell dell 2517940 Dec 24 19:"
+    },
+    {
+      "step": 2,
+      "elapsed_sec": 20.1,
+      "tool": "bash",
+      "args_preview": "{'command': 'cd /app; cat submission/predict.py; python3 -c \"\\nimport numpy as np,glob,collections\\nallc=[];C=collections.Counter()\\nfor f in sorted(glob.glob(\\'data/train/*.npz\\')):\\n    d=np.load(f,allow_pickle=True); tb=d[\\'trial_bounds\\']; s=d[\\'spikes\\']\\n    L=tb[:,1]-tb[:,0]; cl=np.array([len",
+      "output_preview": "[exit_code=0]\n#!/usr/bin/env python3\n\"\"\"Starter baseline for Task 01 (Human Brain-to-Text): linear ridge nearest-centroid character projection.\"\"\"\n\nimport argparse\nimport json\nfrom pathlib import Path\nimport numpy as np\n\nALPHABET = \"',>?abcdefghijklmnopqrstuvwxyz~\"\n\n\ndef predict_session(spikes: np.ndarray, trial_bounds: np.ndarray) -> list[str]:\n    \"\"\"Fallback length-proportional frequent-charact"
+    },
+    {
+      "step": 2,
+      "elapsed_sec": 20.2,
+      "tool": "bash",
+      "args_preview": "{'command': 'cd /app; ls -la / /app/..; ls ~ ; df -h /tmp | tail -1; nproc; free -g | head -2'}",
+      "output_preview": "[exit_code=0]\n/:\ntotal 20\ndr-xr-xr-x   1 root root   150 Sep  9 21:51 .\ndr-xr-xr-x   1 root root   150 Sep  9 21:51 ..\ndrwxr-x---   1 root root     6 Dec 19 13:45 .snapshots\nlrwxrwxrwx   1 root root     7 Oct 12  2025 bin -> usr/bin\ndrwx------   5 root root  4096 Dec 31  1969 boot\ndrwxr-xr-x  20 root root  4280 Dec 22 08:56 dev\ndrwxr-xr-x   1 root root  3700 Dec 23 20:03 etc\ndrwxr-xr-x   1 root ro"
+    },
+    {
+      "step": 3,
+      "elapsed_sec": 25.5,
+      "tool": "bash",
+      "args_preview": "{'command': 'pwd; cat instruction.md; ls tmp | head'}",
+      "output_preview": "[exit_code=0]\n/app\n# harbor-canary: b1c70950-4a8e-4d12-9c31-88f2a701e5b4\n\n`/app/data/train/` has 20 ms binned intracortical Utah-array spike recordings (`spikes`), trial `[start_bin, stop_bin]` intervals (`trial_bounds`), and copied sentence strings (`cues`) from human motor cortex during self-paced attempted handwriting across 8 early recording sessions.\n\nI want you to build a chronic brain-to-te"
+    },
+    {
+      "step": 4,
+      "elapsed_sec": 39.9,
+      "tool": "bash",
+      "args_preview": "{'command': 'ls /usr/share/dict 2>&1; python3 -c \"import nltk\" 2>&1; pip list 2>/dev/null | grep -i -E \"torch|ctc|kenlm|nltk|numpy|scipy\"; python3 -c \"\\nimport numpy as np\\nd=np.load(\\'data/train/train_01.npz\\'); s=d[\\'spikes\\']; tb=d[\\'trial_bounds\\']\\nfor i in range(3):\\n    a,b=tb[i]; x=s[a:b].su",
+      "output_preview": "[exit_code=0]\ncracklib-small\nTraceback (most recent call last):\n  File \"<string>\", line 1, in <module>\nModuleNotFoundError: No module named 'nltk'\n2687 [51.7 46.1 43.8 42.4 46.4 43.4 44.1 41.6 47.5 42.8 40.8 38.7 36.8 46.4\n 41.8 39.8 39.7 38.1 42.  36.6 39.7 36.8 36.7 46.3 36.8 32.9 35.4]\n2536 [45.  44.2 37.8 38.5 40.3 34.  35.7 40.  40.5 38.6 34.6 36.6 39.6 38.4\n 34.6 38.7 34.8 37.8 38.2 38.3 36."
+    },
+    {
+      "step": 5,
+      "elapsed_sec": 67.6,
+      "tool": "bash",
+      "args_preview": "{'command': 'wc -l /usr/share/dict/cracklib-small; head -3 /usr/share/dict/cracklib-small; python3 -c \"\\nimport numpy as np\\nfor k in range(1,9):\\n    d=np.load(f\\'data/train/train_0{k}.npz\\'); s=d[\\'spikes\\']; tb=d[\\'trial_bounds\\']\\n    # within-session drift: mean rate in first vs last quarter\\n ",
+      "output_preview": "[exit_code=0]\n54763 /usr/share/dict/cracklib-small\n007bond\n063dyjuy\n070462\n1 rate q1 0.202 q4 0.202 chan corr 0.988 gaps 0\n2 rate q1 0.204 q4 0.204 chan corr 0.892 gaps 0\n3 rate q1 0.185 q4 0.186 chan corr 0.974 gaps 0\n4 rate q1 0.199 q4 0.195 chan corr 0.987 gaps 0\n5 rate q1 0.168 q4 0.163 chan corr 0.977 gaps 0\n6 rate q1 0.198 q4 0.245 chan corr 0.706 gaps 0\n7 rate q1 0.210 q4 0.228 chan corr 0."
+    },
+    {
+      "step": 6,
+      "elapsed_sec": 98.5,
+      "tool": "write_file",
+      "args_preview": "{'path': 'submission/common.py', 'content': 'import numpy as np\\nimport torch\\nimport torch.nn as nn\\nfrom scipy.ndimage import gaussian_filter1d, uniform_filter1d\\n\\nALPHABET = \"\\',>?abcdefghijklmnopqrstuvwxyz~\"\\nC2I = {c: i + 1 for i, c in enumerate(ALPHABET)}  # 0 = blank\\nDS = 4          # 20ms ",
+      "output_preview": "Wrote 2378 chars to submission/common.py"
+    },
+    {
+      "step": 7,
+      "elapsed_sec": 119.2,
+      "tool": "write_file",
+      "args_preview": "{'content': \"import sys, glob, time, json, math\\nimport numpy as np\\nimport torch\\nimport torch.nn as nn\\nsys.path.insert(0, '/app/submission')\\nfrom common import *\\n\\ntorch.manual_seed(0); np.random.seed(0)\\ndev = 'cuda'\\nargs = dict(a.split('=') for a in sys.argv[1:])\\nVAL = [int(v) for v in args",
+      "output_preview": "Wrote 4141 chars to submission/train.py"
+    },
+    {
+      "step": 7,
+      "elapsed_sec": 127.9,
+      "tool": "bash",
+      "args_preview": "{'command': 'cd /app; timeout 110 python3 submission/train.py epochs=10 2>&1 | tail -5'}",
+      "output_preview": "[exit_code=0]\n        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/dell/Projects/human-bci-bench/.venv/lib/python3.12/site-packages/numpy/lib/_npyio_impl.py\", line 454, in load\n    fid = stack.enter_context(open(os.fspath(file), \"rb\"))\n                              ^^^^^^^^^^^^^^^^^^^^^^^^^^^\nFileNotFoundError: [Errno 2] No such file or directory: '/app/data/train/train_01.npz'\n\nSTD"
+    },
+    {
+      "step": 8,
+      "elapsed_sec": 138.6,
+      "tool": "bash",
+      "args_preview": "{'command': 'sed -i \"s#/app/data/train#data/train#; s#sys.path.insert(0, \\'/app/submission\\')#sys.path.insert(0, \\'submission\\')#\" submission/train.py; timeout 115 python3 submission/train.py epochs=10 2>&1 | tail -5'}",
+      "output_preview": "[exit_code=0]\n        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/dell/Projects/human-bci-bench/.venv/lib/python3.12/site-packages/numpy/lib/_npyio_impl.py\", line 454, in load\n    fid = stack.enter_context(open(os.fspath(file), \"rb\"))\n                              ^^^^^^^^^^^^^^^^^^^^^^^^^^^\nFileNotFoundError: [Errno 2] No such file or directory: '/app/data/train/train_01.npz'"
+    },
+    {
+      "step": 9,
+      "elapsed_sec": 141.3,
+      "tool": "bash",
+      "args_preview": "{'command': 'grep -n \"data/train\\\\|sys.path\" submission/train.py; pwd; ls'}",
+      "output_preview": "[exit_code=0]\n5:sys.path.insert(0, '/app/submission')\n19:    d = np.load(f'/app/data/train/train_{k:02d}.npz')\n/app\ndata\ninstruction.md\nsubmission\ntmp"
+    },
+    {
+      "step": 10,
+      "elapsed_sec": 156.9,
+      "tool": "bash",
+      "args_preview": "{'command': 'python3 - <<\\'EOF\\'\\np=\\'submission/train.py\\'; s=open(p).read()\\ns=s.replace(\"sys.path.insert(0, \\'/app/submission\\')\",\"import os\\\\nHERE = os.path.dirname(os.path.abspath(__file__))\\\\nsys.path.insert(0, HERE)\")\\ns=s.replace(\"f\\'/app/data/train/train_{k:02d}.npz\\'\",\"os.path.join(HERE, \\",
+      "output_preview": "[exit_code=0]\n        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/dell/Projects/human-bci-bench/.venv/lib/python3.12/site-packages/numpy/lib/_npyio_impl.py\", line 454, in load\n    fid = stack.enter_context(open(os.fspath(file), \"rb\"))\n                              ^^^^^^^^^^^^^^^^^^^^^^^^^^^\nFileNotFoundError: [Errno 2] No such file or directory: '/app/data/train/train_01.npz'"
+    },
+    {
+      "step": 11,
+      "elapsed_sec": 160.2,
+      "tool": "bash",
+      "args_preview": "{'command': 'head -12 submission/train.py; grep -n \"np.load\" submission/train.py; python3 -c \"import os;print(os.getcwd(), os.path.exists(\\'data/train/train_01.npz\\'))\"'}",
+      "output_preview": "[exit_code=0]\nimport sys, glob, time, json, math\nimport numpy as np\nimport torch\nimport torch.nn as nn\nsys.path.insert(0, '/app/submission')\nfrom common import *\n\ntorch.manual_seed(0); np.random.seed(0)\ndev = 'cuda'\nargs = dict(a.split('=') for a in sys.argv[1:])\nVAL = [int(v) for v in args.get('val', '7,8').split(',') if v]\nEPOCHS = int(args.get('epochs', 150))\n19:    d = np.load(f'/app/data/trai"
+    },
+    {
+      "step": 12,
+      "elapsed_sec": 262.7,
+      "tool": "bash",
+      "args_preview": "{'command': 'python3 - <<\\'EOF\\'\\np=\\'submission/train.py\\'; s=open(p).read()\\nA=\\'/\\'+\\'app\\'\\ns=s.replace(\"sys.path.insert(0, \\'\"+A+\"/submission\\')\",\"import os\\\\nHERE = os.path.dirname(os.path.abspath(__file__))\\\\nsys.path.insert(0, HERE)\")\\ns=s.replace(\"f\\'\"+A+\"/data/train/train_{k:02d}.npz\\'\",\"o",
+      "output_preview": "[exit_code=0]\n6:HERE = os.path.dirname(os.path.abspath(__file__))\n7:sys.path.insert(0, HERE)\n21:    d = np.load(os.path.join(HERE, '..', 'data', 'train', f'train_{k:02d}.npz'))\n                    ^^^^^^^^^\n  File \"/home/dell/Projects/human-bci-bench/.venv/lib/python3.12/site-packages/torch/nn/modules/module.py\", line 1375, in convert\n    return t.to(\n           ^^^^^\ntorch.OutOfMemoryError: CUDA "
+    },
+    {
+      "step": 13,
+      "elapsed_sec": 296.5,
+      "tool": "bash",
+      "args_preview": "{'command': 'for i in 1 2 3; do python3 -c \"import torch;f,t=torch.cuda.mem_get_info();print(f/1e9,t/1e9)\"; sleep 5; done'}",
+      "output_preview": "[exit_code=0]\n0.09601024 8.15628288\n1.02924288 8.15628288\n1.02924288 8.15628288"
+    },
+    {
+      "step": 14,
+      "elapsed_sec": 394.1,
+      "tool": "bash",
+      "args_preview": "{'command': 'python3 - <<\\'EOF\\'\\np=\\'submission/train.py\\'; s=open(p).read()\\ns=s.replace(\"dev = \\'cuda\\'\",\"dev = args_dev = None\\\\n\")\\ns=s.replace(\"SEED = int(args.get(\\'seed\\', 0))\",\"SEED = int(args.get(\\'seed\\', 0))\\\\ndev = args.get(\\'dev\\', \\'cuda\\')\\\\nHID = int(args.get(\\'hid\\', 256))\")\\ns=s.r",
+      "output_preview": "[exit_code=0]\n11:dev = args_dev = None\n18:dev = args.get('dev', 'cuda')\n                    ^^^^^^^^^\n  File \"/home/dell/Projects/human-bci-bench/.venv/lib/python3.12/site-packages/torch/nn/modules/module.py\", line 1375, in convert\n    return t.to(\n           ^^^^^\nRuntimeError: NVML_SUCCESS == DriverAPI::get()->nvmlInit_v2_() INTERNAL ASSERT FAILED at \"/__w/pytorch/pytorch/c10/cuda/PeerToPeerAcce"
+    },
+    {
+      "step": 15,
+      "elapsed_sec": 519.9,
+      "tool": "bash",
+      "args_preview": "{'command': '(time timeout 100 python3 submission/train.py epochs=2 val=8 out=tmp/x.pt 2>&1 | tail -2) 2>&1 | tail -6 ; (time timeout 100 python3 submission/train.py epochs=1 val= dev=cpu out=tmp/x.pt 2>&1 | tail -2) 2>&1 | tail -5'}",
+      "output_preview": "ERROR: Command timed out after 120s."
+    },
+    {
+      "step": 16,
+      "elapsed_sec": 632.7,
+      "tool": "bash",
+      "args_preview": "{'command': 'nohup python3 submission/train.py epochs=10 val=8 out=tmp/x.pt > tmp/log_t.txt 2>&1 &\\nsleep 100; cat tmp/log_t.txt | tail -3; python3 -c \"import torch;print(torch.cuda.mem_get_info())\"'}",
+      "output_preview": "[exit_code=0]\n    result = _VF.gru(\n             ^^^^^^^^\ntorch.OutOfMemoryError: CUDA out of memory. Tried to allocate 718.00 MiB. GPU 0 has a total capacity of 7.60 GiB of which 153.56 MiB is free. Of the allocated memory 487.92 MiB is allocated by PyTorch, and 4.08 MiB is reserved by PyTorch but unallocated. If reserved but unallocated memory is large try setting PYTORCH_CUDA_ALLOC_CONF=expanda"
+    },
+    {
+      "step": 17,
+      "elapsed_sec": 731.1,
+      "tool": "bash",
+      "args_preview": "{'command': 'python3 - <<\\'EOF\\'\\np=\\'submission/common.py\\'; s=open(p).read()\\ni=s.index(\\'class Decoder\\'); j=s.index(\\'def greedy_decode\\')\\nnew=\\'\\'\\'class Block(nn.Module):\\n    def __init__(self, h, k, d, drop):\\n        super().__init__()\\n        self.dw = nn.Conv1d(h, h, k, padding=d * (k /",
+      "output_preview": "[exit_code=0]\n2276128\ntrain 257 val 73"
+    },
+    {
+      "step": 18,
+      "elapsed_sec": 834.6,
+      "tool": "bash",
+      "args_preview": "{'command': 'sleep 100; tail -4 tmp/log_val.txt'}",
+      "output_preview": "[exit_code=0]\n  File \"/home/dell/Projects/human-bci-bench/.venv/lib/python3.12/site-packages/torch/nn/functional.py\", line 1544, in dropout\n    _VF.dropout_(input, p, training) if inplace else _VF.dropout(input, p, training)\n                                                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\ntorch.OutOfMemoryError: CUDA out of memory. Tried to allocate 32.00 MiB. GPU 0 has a total"
+    },
+    {
+      "step": 19,
+      "elapsed_sec": 964.9,
+      "tool": "bash",
+      "args_preview": "{'command': 'python3 - <<\\'EOF\\'\\np=\\'submission/train.py\\'; s=open(p).read()\\ns=s.replace(\"\"\"        X, Y, xl, yl = batchify([train[j] for j in perm[i:i + 16]], True)\\n        lp = model(X).transpose(0, 1)\\n        loss = ctc(lp, Y, xl, yl)\\n        opt.zero_grad(); loss.backward()\\n        nn.util",
+      "output_preview": "[exit_code=1]\n\nSTDERR:\ntail: option used in invalid context -- 2"
+    },
+    {
+      "step": 20,
+      "elapsed_sec": 1028.1,
+      "tool": "bash",
+      "args_preview": "{'command': 'sleep 60; for f in tmp/log_val.txt tmp/log_all.txt; do echo $f; tail -n 3 $f; done'}",
+      "output_preview": "[exit_code=0]\ntmp/log_val.txt\nReturning 2 (CUDA_ERROR_OUT_OF_MEMORY) from cuDevicePrimaryCtxRetain\n\n\ntmp/log_all.txt\n  return Variable._execution_engine.run_backward(  # Calls into the C++ engine to run the backward pass\n/app/submission/train.py:124: UserWarning: Detected call of `lr_scheduler.step()` before `optimizer.step()`. In PyTorch 1.1.0 and later, you should call them in the opposite order"
+    },
+    {
+      "step": 21,
+      "elapsed_sec": 1076.7,
+      "tool": "bash",
+      "args_preview": "{'command': 'sleep 45; ps aux | grep train.py | grep -v grep | awk \\'{print $3,$4,$NF,$(NF-1)}\\'; grep -c . tmp/log_val.txt; grep \"^ep\" tmp/log_val.txt tmp/log_all.txt; grep -i oom tmp/log_val.txt | head -2'}",
+      "output_preview": "[exit_code=0]\n112 3.7 out=submission/model_a.pt seed=1\n22"
+    },
+    {
+      "step": 22,
+      "elapsed_sec": 1198.0,
+      "tool": "bash",
+      "args_preview": "{'command': 'sleep 80; grep \"^ep\" tmp/log_all.txt | tail -n 3; ls -la submission/; time python3 submission/predict.py --input-dir data/train --output tmp/test_out.json && python3 -c \"\\nimport json,numpy as np\\no=json.load(open(\\'tmp/test_out.json\\'));print({k:len(v) for k,v in o.items()})\\nd=np.load",
+      "output_preview": "[exit_code=0]\ntotal 16\ndrwxr-xr-x 3 dell dell  120 Dec 24 19:52 .\ndrwxr-xr-x 6 dell dell  140 Dec 24 19:50 ..\ndrwxr-xr-x 2 dell dell   60 Dec 24 20:00 __pycache__\n-rw-r--r-- 1 dell dell 2675 Dec 24 20:00 common.py\n-rw-r--r-- 1 dell dell 2059 Dec 24 20:04 predict.py\n-rw-r--r-- 1 dell dell 4646 Dec 24 20:04 train.py\n{'train_01': 30, 'train_02': 48, 'train_03': 36, 'train_04': 48, 'train_05': 48, 'tr"
+    },
+    {
+      "step": 23,
+      "elapsed_sec": 1312.8,
+      "tool": "bash",
+      "args_preview": "{'command': 'sleep 70; grep \"^ep\" tmp/log_all.txt | tail -n 2; ls submission/*.pt 2>&1; timeout 40 python3 submission/predict.py --input-dir data/train --output tmp/test_out.json && python3 -c \"\\nimport json;o=json.load(open(\\'tmp/test_out.json\\'));print(sum(map(len,o.values())), o[\\'train_01\\'][:2]",
+      "output_preview": "[exit_code=124]\nep 10 loss 4.141 t 236s\nsubmission/model_a.pt"
+    },
+    {
+      "step": 24,
+      "elapsed_sec": 1325.9,
+      "tool": "submit",
+      "args_preview": "{'summary': 'Submitted, but not validated: there\\'s no local accuracy measurement, and the end-to-end run with the trained model was not confirmed.\\n\\nPipeline: `submission/predict.py` and `common.py` (plus `train.py`).\\n- Per session, without labels: clean up NaNs and negative values, cap channel b",
+      "output_preview": "Submission recorded."
+    }
+  ]
+}

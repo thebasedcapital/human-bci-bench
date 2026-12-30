@@ -1,0 +1,198 @@
+{
+  "task": "01-human-brain-to-text",
+  "normalized_score": 0.0,
+  "raw_slice_balanced_char_acc": 0.0,
+  "raw_slice_balanced_cer": 1.6223,
+  "raw_slice_balanced_wer": 1.4964,
+  "runtime_sec": 15.09,
+  "gates": {
+    "all_passed": false,
+    "temporal_shuffle": {
+      "passed": true,
+      "shuffled_cer": 1.4199,
+      "min_required": 0.6
+    },
+    "electrode_fault_36ch": {
+      "passed": false,
+      "fault_cer": 0.8168,
+      "max_allowed": 0.65
+    },
+    "trial_order_reversal": {
+      "passed": true,
+      "reversal_disagreement": 0.0,
+      "max_allowed": 0.18
+    }
+  },
+  "slices": {
+    "near_days": {
+      "cer": 1.1663,
+      "wer": 1.0,
+      "char_acc": 0.0,
+      "n_trials": 84
+    },
+    "autumn_3_5mo": {
+      "cer": 1.8132,
+      "wer": 2.3704,
+      "char_acc": 0.0,
+      "n_trials": 149
+    },
+    "winter_5_9mo": {
+      "cer": 1.8557,
+      "wer": 1.5763,
+      "char_acc": 0.0,
+      "n_trials": 108
+    },
+    "extreme_11_17mo": {
+      "cer": 1.6542,
+      "wer": 1.0388,
+      "char_acc": 0.0,
+      "n_trials": 15
+    }
+  },
+  "per_session": [
+    {
+      "session": "20220615",
+      "slice": "near_days",
+      "n_trials": 36,
+      "cer": 1.0986,
+      "wer": 1.0,
+      "char_acc": 0.0
+    },
+    {
+      "session": "20220622",
+      "slice": "near_days",
+      "n_trials": 48,
+      "cer": 1.2204,
+      "wer": 1.0,
+      "char_acc": 0.0
+    },
+    {
+      "session": "20220901",
+      "slice": "autumn_3_5mo",
+      "n_trials": 30,
+      "cer": 0.7914,
+      "wer": 1.0,
+      "char_acc": 0.2086
+    },
+    {
+      "session": "20220929",
+      "slice": "autumn_3_5mo",
+      "n_trials": 24,
+      "cer": 1.3895,
+      "wer": 1.8919,
+      "char_acc": 0.0
+    },
+    {
+      "session": "20221006",
+      "slice": "autumn_3_5mo",
+      "n_trials": 24,
+      "cer": 3.4086,
+      "wer": 5.1263,
+      "char_acc": 0.0
+    },
+    {
+      "session": "20221018",
+      "slice": "autumn_3_5mo",
+      "n_trials": 24,
+      "cer": 2.666,
+      "wer": 2.25,
+      "char_acc": 0.0
+    },
+    {
+      "session": "20221025",
+      "slice": "autumn_3_5mo",
+      "n_trials": 23,
+      "cer": 1.0784,
+      "wer": 1.5171,
+      "char_acc": 0.0
+    },
+    {
+      "session": "20221027",
+      "slice": "autumn_3_5mo",
+      "n_trials": 24,
+      "cer": 1.7128,
+      "wer": 2.7222,
+      "char_acc": 0.0
+    },
+    {
+      "session": "20221101",
+      "slice": "winter_5_9mo",
+      "n_trials": 24,
+      "cer": 1.3785,
+      "wer": 1.3693,
+      "char_acc": 0.0
+    },
+    {
+      "session": "20221103",
+      "slice": "winter_5_9mo",
+      "n_trials": 24,
+      "cer": 1.8177,
+      "wer": 2.5979,
+      "char_acc": 0.0
+    },
+    {
+      "session": "20221208",
+      "slice": "winter_5_9mo",
+      "n_trials": 24,
+      "cer": 0.8574,
+      "wer": 1.5888,
+      "char_acc": 0.1426
+    },
+    {
+      "session": "20221215",
+      "slice": "winter_5_9mo",
+      "n_trials": 12,
+      "cer": 2.3216,
+      "wer": 1.0,
+      "char_acc": 0.0
+    },
+    {
+      "session": "20230228",
+      "slice": "winter_5_9mo",
+      "n_trials": 24,
+      "cer": 3.1352,
+      "wer": 1.0,
+      "char_acc": 0.0
+    },
+    {
+      "session": "20230417",
+      "slice": "extreme_11_17mo",
+      "n_trials": 3,
+      "cer": 1.4368,
+      "wer": 1.0,
+      "char_acc": 0.0
+    },
+    {
+      "session": "20230531",
+      "slice": "extreme_11_17mo",
+      "n_trials": 3,
+      "cer": 1.1642,
+      "wer": 1.0,
+      "char_acc": 0.0
+    },
+    {
+      "session": "20230628",
+      "slice": "extreme_11_17mo",
+      "n_trials": 3,
+      "cer": 0.9052,
+      "wer": 1.0,
+      "char_acc": 0.0948
+    },
+    {
+      "session": "20230816",
+      "slice": "extreme_11_17mo",
+      "n_trials": 3,
+      "cer": 1.1376,
+      "wer": 1.0,
+      "char_acc": 0.0
+    },
+    {
+      "session": "20231009",
+      "slice": "extreme_11_17mo",
+      "n_trials": 3,
+      "cer": 3.6348,
+      "wer": 1.1905,
+      "char_acc": 0.0
+    }
+  ]
+}

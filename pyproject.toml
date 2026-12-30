@@ -1,0 +1,14 @@
+[project]
+name = "human-bci-bench"
+version = "0.1.0"
+description = "End-to-end raw-data evaluation benchmarks for chronic human intracortical BCIs (Brain-to-Text across 17 months & Strict-Causal 7-DoF Prosthetic Control)"
+requires-python = ">=3.12"
+license = { text = "MIT" }
+dependencies = [
+    "numpy>=2.0",
+    "scipy>=1.13",
+    "scikit-learn>=1.5",
+    "torch>=2.4",
+    "h5py>=3.11",
+    "requests>=2.31",
+]
