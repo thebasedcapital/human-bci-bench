@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
-"""5-Step Physics-Grounded Bespoke Reference Pipeline for Task 01 (`01-human-brain-to-text`).
+"""Chronic Brain-to-Text Reference Pipeline for Task 01 (`01-human-brain-to-text`).
 
-Supports leave-one-out step ablations via `T1_ABLATE_STEP={0,1,2,3,4,5}`:
-- Step 1: Temporal stroke smoothing + Poisson Anscombe square-root variance stabilization
-- Step 2: Robust 5%–95% trimmed session alignment + hot/dead electrode consensus reliability shield
-- Step 3: Overlapping 280 ms pen-stroke patch BiGRU + Willett offset/white-noise biophysical training
-- Step 4: Order-invariant unsupervised test-time day affine recalibration (`CORP`-style pseudo-label TTA)
-- Step 5: Train-only character 4-gram + word-trie CTC prefix beam rescoring
+Default (`T1_ABLATE_STEP` unset or `v2`):
+- Stavisky-inspired 3-seed Dual-Head `HybridLanguageBiGRU` (CTC + Neural Language Encoder)
+- Linear smoothed firing rates + 5%-95% trimmed session alignment + hot/dead channel shield
+- Order-invariant ensemble-consensus unsupervised TTA with adaptive confidence fallback
+- N-best character 4-gram CTC beam search rescored by ensemble NLE cosine similarity (`lambda_nle=3.0`)
+
+Legacy leave-one-out ablations (`T1_ABLATE_STEP={0,1,2,3,4,5}`) remain supported for reproduction.
 """
 
 from __future__ import annotations
@@ -30,24 +31,89 @@ from model_lib import (  # noqa: E402
     preprocess_session_trials,
     unsupervised_tta_day_adapter,
 )
+from nle_ensemble import (  # noqa: E402
+    HybridLanguageBiGRU,
+    SentenceEmbedder,
+    ctc_beam_decode_nbest,
+    ensemble_tta_adapt,
+)
 
 CKPT_DIR = Path(__file__).resolve().parent / "checkpoints"
 
 
-def main() -> None:
-    parser = argparse.ArgumentParser()
-    parser.add_argument("--input-dir", type=Path, required=True)
-    parser.add_argument("--output", type=Path, required=True)
-    args = parser.parse_args()
+def run_nle_ensemble_v2(input_dir: Path, output_path: Path) -> None:
+    device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+    ck = torch.load(CKPT_DIR / "nle_ensemble_v2.pt", map_location="cpu", weights_only=False)
+    ref_rate = ck["ref_rate"]
+    lm = CharNGramLM.from_dict(ck["lm"])
+    embedder = SentenceEmbedder.from_dict(ck["embedder"])
+    lambda_nle = float(ck.get("lambda_nle", 3.0))
 
-    ablate = int(os.environ.get("T1_ABLATE_STEP", "0"))
+    models: list[HybridLanguageBiGRU] = []
+    for sd in ck["state_dicts"]:
+        m = HybridLanguageBiGRU(
+            hidden=int(ck["hidden"]),
+            n_layers=int(ck["n_layers"]),
+            emb_dim=int(ck["emb_dim"]),
+            dropout=float(ck["dropout"]),
+        ).to(device)
+        m.load_state_dict(sd)
+        m.eval()
+        models.append(m)
+
+    out: dict[str, list[str]] = {}
+    for npz_path in sorted(input_dir.glob("*.npz")):
+        with np.load(npz_path, allow_pickle=False) as d:
+            spikes = d["spikes"]
+            bounds = d["trial_bounds"]
+
+        trs, _ = preprocess_session_trials(
+            spikes,
+            bounds,
+            ref_raw_rate=ref_rate,
+            use_step1_sqrt=False,
+            use_step2_robust_gate=True,
+        )
+        adapters = ensemble_tta_adapt(models, trs, lm, device=device, steps=8)
+
+        preds: list[str] = []
+        for tr in trs:
+            xt = torch.from_numpy(tr).unsqueeze(0).to(device)
+            lt = torch.tensor([len(tr)], device=device)
+            probs_sum = None
+            emb_sum = None
+            with torch.no_grad():
+                for m, (w_ad, b_ad) in zip(models, adapters):
+                    with torch.amp.autocast("cuda", enabled=(device.type == "cuda"), dtype=torch.float16):
+                        lp, ol, z = m.forward_adapted(F.linear(xt, w_ad, b_ad), lt)
+                    p = torch.exp(lp[0, : int(ol[0].item())].float()).cpu().numpy()
+                    probs_sum = p if probs_sum is None else (probs_sum + p)
+                    z_np = z[0].float().cpu().numpy()
+                    emb_sum = z_np if emb_sum is None else (emb_sum + z_np)
+            seq_lp = np.log(np.maximum(probs_sum / len(models), 1e-9))
+            z_ens = emb_sum / max(float(np.linalg.norm(emb_sum)), 1e-8)
+
+            nbest = ctc_beam_decode_nbest(seq_lp, lm, beam_width=16, n_best=12)
+            cand_strs = [s for _, s in nbest]
+            cand_embs = embedder.encode(cand_strs)
+            cand_sims = cand_embs @ z_ens
+            best_i = int(np.argmax([sc + lambda_nle * float(sim) for (sc, _), sim in zip(nbest, cand_sims)]))
+            preds.append(cand_strs[best_i])
+        out[npz_path.stem] = preds
+        if device.type == "cuda":
+            torch.cuda.empty_cache()
+
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+    output_path.write_text(json.dumps(out, indent=2) + "\n")
+
+
+def run_legacy_ablation(input_dir: Path, output_path: Path, ablate: int) -> None:
     use_s1 = ablate != 1
     use_s2 = ablate != 2
     use_s3 = ablate != 3
     use_s4 = ablate != 4
     use_s5 = ablate != 5
 
-    # Determine which trained checkpoint matches the front-end / backbone setting
     if not use_s1:
         ckpt_name = "ref_no_s1.pt"
     elif not use_s3:
@@ -60,12 +126,10 @@ def main() -> None:
     ref_rate = ck["ref_rate"]
     lm = CharNGramLM.from_dict(ck["lm"]) if use_s5 else None
 
-    patch_win = ck["patch_win"]
-    patch_stride = ck["patch_stride"]
     model = StrokePatchBiGRU(
         n_days=ck["n_days"],
-        patch_win=patch_win,
-        patch_stride=patch_stride,
+        patch_win=ck["patch_win"],
+        patch_stride=ck["patch_stride"],
         hidden=ck["hidden"],
         n_layers=ck.get("n_layers", 3),
         dropout=0.30,
@@ -74,7 +138,7 @@ def main() -> None:
     model.eval()
 
     out: dict[str, list[str]] = {}
-    for npz_path in sorted(args.input_dir.glob("*.npz")):
+    for npz_path in sorted(input_dir.glob("*.npz")):
         with np.load(npz_path, allow_pickle=False) as d:
             spikes = d["spikes"]
             bounds = d["trial_bounds"]
@@ -107,8 +171,21 @@ def main() -> None:
                 preds.append(greedy_ctc_decode(seq))
         out[npz_path.stem] = preds
 
-    args.output.parent.mkdir(parents=True, exist_ok=True)
-    args.output.write_text(json.dumps(out, indent=2) + "\n")
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+    output_path.write_text(json.dumps(out, indent=2) + "\n")
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--input-dir", type=Path, required=True)
+    parser.add_argument("--output", type=Path, required=True)
+    args = parser.parse_args()
+
+    ablate_env = os.environ.get("T1_ABLATE_STEP", "").strip()
+    if ablate_env in ("0", "1", "2", "3", "4", "5"):
+        run_legacy_ablation(args.input_dir, args.output, int(ablate_env))
+    else:
+        run_nle_ensemble_v2(args.input_dir, args.output)
 
 
 if __name__ == "__main__":

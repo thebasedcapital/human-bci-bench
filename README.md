@@ -34,7 +34,9 @@ Pairing multi-τ (`80 / 200 / 480 ms`) causal filters with an online causal runn
 ### 3. Year-Scale Drift Collapses Foundation Baselines on Brain-to-Text (Task 01)
 Across 17 months of chronic drift—culminating in a **`12.6×` firing-rate surge (`2.5606` spikes/bin, `47` hot channels)** on `2023-10-09`—frozen `NDT2` (`CER = 0.9561`), session-z-scored `NDT2` (`0.8415`), `FALCON-BiGRU` (`1.2388–1.6223`), and 24-step Blind `Opus 5.5` (`0.9501`) all fail the physical verifier (`normalized_score = 0.0000`).
 
-A bespoke pipeline combining `5%–95%` trimmed session alignment, hot/dead channel reliability shielding, a shared BiGRU, unsupervised TTA, and a 4-gram beam LM reaches **`0.2778–0.2801` CER on `near_days`** (`78.63%` character accuracy on `2022-06-15`), passes the 36-channel fault probe (`0.5246 <= 0.65`), and achieves **`0.5893` 17-month slice-balanced CER** (`41.07%` char acc, `normalized_score = 0.2399`). Untouched holdout ablations also show that applying nonlinear Anscombe `√x` *before* linear session z-scoring distorts additive baseline drift (`CER: 0.6130 -> 0.6439`, `fault_cer: 0.6178 -> 0.6921`), leaving **76% benchmark headroom** on zero-label multi-year drift.
+A bespoke pipeline combining `5%–95%` trimmed session alignment, hot/dead channel reliability shielding, a shared BiGRU, unsupervised TTA, and a 4-gram beam LM reaches `0.2778–0.2801` CER on `near_days` (`78.63%` character accuracy on `2022-06-15`), passes the 36-channel fault probe (`0.5246 <= 0.65`), and achieves `0.5893` 17-month slice-balanced CER (`41.07%` char acc, `normalized_score = 0.2399`). Untouched holdout ablations also show that applying nonlinear Anscombe `√x` *before* linear session z-scoring distorts additive baseline drift (`CER: 0.6130 -> 0.6439`, `fault_cer: 0.6178 -> 0.6921`).
+
+Extending that linear-rate + robust-shield pipeline with a Stavisky-inspired (`arXiv:2612.46087`) **3-seed Hybrid BiGRU+Transformer + Neural Language Encoder (NLE) + order-invariant consensus TTA + N-best NLE reranking (`nle_ensemble_v2`)**—selected strictly on forward-dev folds (`train_01..06 -> train_07..08`)—cuts `near_days` CER nearly in half to **`0.1449`** (`89.19%` character accuracy on `2022-06-15`), drops 36-channel fault CER to **`0.3969`**, and raises the locked 17-month score to **`0.5254` CER** (`47.46%` char acc, `normalized_score = 0.3423`, **+42.7% relative**), still leaving **65.8% benchmark headroom** on zero-label multi-year drift.
 
 ---
 
@@ -70,8 +72,9 @@ A bespoke pipeline combining `5%–95%` trimmed session alignment, hot/dead chan
 
 | Configuration / Baseline | 36-Ch Fault CER (`<= 0.65`) | `near_days` (+2–9d) | `autumn` (+3–5mo) | `winter` (+5–9mo) | `extreme` (+11–17mo) | Mean CER (Char Acc) | Normalized Score |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| **Bespoke Shared BiGRU + Shield + TTA + LM (`ablate=3`)** | **0.5246 (PASS)** | 0.2801 | **0.5984** | **0.6837** | 0.7950 | **0.5893 (41.07%)** | **0.2399** |
-| **Bespoke Linear-Rate StrokeBiGRU + Shield + TTA + LM (`ablate=1`)** | 0.6178 (PASS) | **0.2778** | 0.6365 | 0.7108 | 0.8271 | 0.6130 (38.69%) | 0.2018 |
+| **3-Seed Hybrid BiGRU+Transformer + NLE + Consensus TTA + LM (`nle_ensemble_v2`)** | **0.3969 (PASS)** | **0.1449** | **0.5243** | **0.6160** | 0.8164 | **0.5254 (47.46%)** | **0.3423** |
+| **Bespoke Shared BiGRU + Shield + TTA + LM (`ablate=3`)** | 0.5246 (PASS) | 0.2801 | 0.5984 | 0.6837 | 0.7950 | 0.5893 (41.07%) | 0.2399 |
+| **Bespoke Linear-Rate StrokeBiGRU + Shield + TTA + LM (`ablate=1`)** | 0.6178 (PASS) | 0.2778 | 0.6365 | 0.7108 | 0.8271 | 0.6130 (38.69%) | 0.2018 |
 | `-Step 5`: Drop 4-Gram CTC Beam LM (`ablate=5`, Greedy) | 0.6482 (PASS) | 0.3284 | 0.6568 | 0.7018 | 0.8289 | 0.6290 (37.10%) | 0.1763 |
 | `-Step 2`: Drop 5%–95% Robust Shield (`ablate=2`) | 0.6084 (PASS) | 0.3374 | 0.7050 | 0.7463 | **0.7897** | 0.6446 (35.54%) | 0.1513 |
 | `-Step 4`: Drop Unsupervised Pseudo-Label TTA (`ablate=4`) | 0.6503 (**FAIL**) | 0.3025 | 0.6563 | 0.7036 | 0.8360 | 0.6246 (37.54%) | 0.0000 |
@@ -114,7 +117,7 @@ A bespoke pipeline combining `5%–95%` trimmed session alignment, hot/dead chan
 human-bci-bench/
 ├── run_blind_agent.py                              # Zero-internet Harbor-style sandbox runner for LLM agents
 ├── Makefile                                        # End-to-end build, baseline, Rust parity & blind-agent targets
-├── results/                                        # 26 verified JSON evaluation reports (baselines, ablations, parity)
+├── results/                                        # 27 verified JSON evaluation reports (baselines, ablations, parity)
 └── tasks/
     ├── 01-human-brain-to-text/                     # DANDI:000950 (17-month handwriting, fault & derangement gates)
     │   ├── environment/build_data.py
